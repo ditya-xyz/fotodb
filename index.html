@@ -211,18 +211,27 @@
       }
 
       const card = `
-        <div class="card">
-          <div>
-            ${previewHTML}
-            <h3>${item.judul}</h3>
-            <small>${item.waktu}</small>
-          </div>
-          <a href="${item.data}" download="${item.namaFile}" class="btn-download">Download File</a>
-        </div>
-      `;
-      gallery.innerHTML += card;
+  <div class="card">
+    <div>
+      ${previewHTML}
+      <h3>${item.judul}</h3>
+      <small>${item.waktu}</small>
+    </div>
+    <a href="${item.data}" download="${item.namaFile}" class="btn-download">Download File</a>
+    <button onclick="hapusData('${key}')" style="margin-top:8px; background:#ff6b6b; padding:8px; font-size:13px;">Hapus</button>
+  </div>
+`;
+  function hapusData(key) {
+  if (!confirm("Yakin mau hapus data ini?")) return;
+
+  db.ref('public_uploads/' + key).remove()
+    .then(() => {
+      alert("Data berhasil dihapus!");
+    })
+    .catch((err) => {
+      alert("Gagal hapus: " + err.message);
     });
-  });
+}
 </script>
 
 </body>

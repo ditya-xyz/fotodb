@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public File & Foto Database</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #f4f4f9; color: #222; margin: 0; padding: 20px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { text-align: center; margin-bottom: 5px; }
+    p.subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+    
+    /* Card Form Upload */
+    .upload-box {
+      background: #fff;
+      padding: 20px;
+      border: 2px solid #222;
+      box-shadow: 4px 4px 0px #222;
+      margin-bottom: 30px;
+    }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; font-weight: bold; margin-bottom: 5px; }
+    input[type="text"], input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #222;
+      background: #fafafa;
+    }
+    button {
+      background: #ffde59;
+      color: #222;
+      font-weight: bold;
+      padding: 12px 20px;
+      border: 2px solid #222;
+      box-shadow: 3px 3px 0px #222;
+      cursor: pointer;
+      width: 100%;
+      font-size: 16px;
+    }
+    button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #222; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+
+    /* Grid Tampilan Data Publik */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: #fff;
+      border: 2px solid #222;
+      box-shadow: 4px 4px 0px #222;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      border: 1px solid #ddd;
+      margin-bottom: 10px;
+    }
+    .file-icon {
+      height: 180px;
+      background: #eee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: #555;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+      padding: 10px;
+    }
+    .card h3 { margin: 0 0 5px 0; font-size: 16px; word-break: break-word; }
+    .card small { color: #777; display: block; margin-bottom: 10px; }
+    .btn-download {
+      display: inline-block;
+      text-align: center;
+      background: #4ecdc4;
+      color: #000;
+      text-decoration: none;
+      padding: 8px;
+      font-weight: bold;
+      border: 2px solid #222;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Public Database</h1>
+  <p class="subtitle">Upload foto atau file, otomatis muncul buat semua orang</p>
+
+  <div class="upload-box">
+    <div class="form-group">
+      <label>Judul / Keterangan</label>
+      <input type="text" id="judulInput" placeholder="Contoh: Dokumentasi Rapat / File Tugas">
+    </div>
+    <div class="form-group">
+      <label>Pilih Foto atau File (Maks. 2MB)</label>
+      <input type="file" id="fileInput">
+    </div>
+    <button id="uploadBtn" onclick="uploadData()">Upload ke Database</button>
+  </div>
+
+  <div id="gallery" class="gallery">
+    <p>Memuat data...</p>
+  </div>
+</div>
+
+<!-- Firebase SDK (Versi Compat biar gampang langsung jalan di HTML) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+  // ==========================================
+  // GANTI CONFIG INI DENGAN PUNYA KAMU
+  // ==========================================
+  const firebaseConfig = {
+  apiKey: "AIzaSyDLqME2MHRy9AFMh3lAX5HEOfGDpR29knQ",
+  authDomain: "testweb-43ba9.firebaseapp.com",
+  databaseURL: "https://testweb-43ba9-default-rtdb.firebaseio.com",
+  projectId: "testweb-43ba9",
+  storageBucket: "testweb-43ba9.firebasestorage.app",
+  messagingSenderId: "556119556547",
+  appId: "1:556119556547:web:a7f9c68b65b7eb2332bd76",
+  measurementId: "G-23MY5QDGB2"
+};
+
+  // Inisialisasi Firebase
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // Fungsi Upload Data
+  function uploadData() {
+    const judul = document.getElementById('judulInput').value.trim();
+    const fileInput = document.getElementById('fileInput');
+    const file = fileInput.files[0];
+    const btn = document.getElementById('uploadBtn');
+
+    if (!judul || !file) {
+      alert("Isi judul dan pilih file dulu!");
+      return;
+    }
+
+    // Batasi ukuran 2MB biar Realtime Database nggak berat
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Ukuran file kebesaran! Maksimal 2MB buat tes ini.");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "Lagi mengupload...";
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const base64Data = e.target.result;
+
+      // Simpan ke node 'public_uploads' di Realtime Database
+      db.ref('public_uploads').push({
+        judul: judul,
+        namaFile: file.name,
+        tipeFile: file.type,
+        data: base64Data,
+        waktu: new Date().toLocaleString('id-ID')
+      }).then(() => {
+        alert("Berhasil diupload!");
+        document.getElementById('judulInput').value = "";
+        fileInput.value = "";
+        btn.disabled = false;
+        btn.innerText = "Upload ke Database";
+      }).catch((err) => {
+        alert("Gagal upload: " + err.message);
+        btn.disabled = false;
+        btn.innerText = "Upload ke Database";
+      });
+    };
+
+    reader.readAsDataURL(file);
+  }
+
+  // Fungsi Tampilkan Data Secara Realtime ke Semua Pengunjung
+  const gallery = document.getElementById('gallery');
+  db.ref('public_uploads').on('value', (snapshot) => {
+    gallery.innerHTML = "";
+    const data = snapshot.val();
+
+    if (!data) {
+      gallery.innerHTML = "<p>Belum ada data yang diupload.</p>";
+      return;
+    }
+
+    // Urutkan dari yang paling baru diupload
+    const keys = Object.keys(data).reverse();
+
+    keys.forEach((key) => {
+      const item = data[key];
+      const isImage = item.tipeFile.startsWith('image/');
+
+      let previewHTML = '';
+      if (isImage) {
+        previewHTML = `<img src="${item.data}" alt="${item.judul}">`;
+      } else {
+        previewHTML = `<div class="file-icon">📄<br>${item.namaFile}</div>`;
+      }
+
+      const card = `
+        <div class="card">
+          <div>
+            ${previewHTML}
+            <h3>${item.judul}</h3>
+            <small>${item.waktu}</small>
+          </div>
+          <a href="${item.data}" download="${item.namaFile}" class="btn-download">Download File</a>
+        </div>
+      `;
+      gallery.innerHTML += card;
+    });
+  });
+</script>
+
+</body>
+</html>

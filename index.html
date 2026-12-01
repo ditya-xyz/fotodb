@@ -120,18 +120,18 @@
 
 <script>
   // ==========================================
-  // GANTI CONFIG INI DENGAN PUNYA KAMU
+  // CONFIG FIREBASE
   // ==========================================
   const firebaseConfig = {
-  apiKey: "AIzaSyDLqME2MHRy9AFMh3lAX5HEOfGDpR29knQ",
-  authDomain: "testweb-43ba9.firebaseapp.com",
-  databaseURL: "https://testweb-43ba9-default-rtdb.firebaseio.com",
-  projectId: "testweb-43ba9",
-  storageBucket: "testweb-43ba9.firebasestorage.app",
-  messagingSenderId: "556119556547",
-  appId: "1:556119556547:web:a7f9c68b65b7eb2332bd76",
-  measurementId: "G-23MY5QDGB2"
-};
+    apiKey: "AIzaSyDLqME2MHRy9AFMh3lAX5HEOfGDpR29knQ",
+    authDomain: "testweb-43ba9.firebaseapp.com",
+    databaseURL: "https://testweb-43ba9-default-rtdb.firebaseio.com",
+    projectId: "testweb-43ba9",
+    storageBucket: "testweb-43ba9.firebasestorage.app",
+    messagingSenderId: "556119556547",
+    appId: "1:556119556547:web:a7f9c68b65b7eb2332bd76",
+    measurementId: "G-23MY5QDGB2"
+  };
 
   // Inisialisasi Firebase
   firebase.initializeApp(firebaseConfig);
@@ -185,6 +185,19 @@
     reader.readAsDataURL(file);
   }
 
+  // Fungsi Hapus Data
+  function hapusData(key) {
+    if (!confirm("Yakin mau hapus data ini?")) return;
+
+    db.ref('public_uploads/' + key).remove()
+      .then(() => {
+        alert("Data berhasil dihapus!");
+      })
+      .catch((err) => {
+        alert("Gagal hapus: " + err.message);
+      });
+  }
+
   // Fungsi Tampilkan Data Secara Realtime ke Semua Pengunjung
   const gallery = document.getElementById('gallery');
   db.ref('public_uploads').on('value', (snapshot) => {
@@ -201,7 +214,7 @@
 
     keys.forEach((key) => {
       const item = data[key];
-      const isImage = item.tipeFile.startsWith('image/');
+      const isImage = item.tipeFile && item.tipeFile.startsWith('image/');
 
       let previewHTML = '';
       if (isImage) {
@@ -211,27 +224,19 @@
       }
 
       const card = `
-  <div class="card">
-    <div>
-      ${previewHTML}
-      <h3>${item.judul}</h3>
-      <small>${item.waktu}</small>
-    </div>
-    <a href="${item.data}" download="${item.namaFile}" class="btn-download">Download File</a>
-    <button onclick="hapusData('${key}')" style="margin-top:8px; background:#ff6b6b; padding:8px; font-size:13px;">Hapus</button>
-  </div>
-`;
-  function hapusData(key) {
-  if (!confirm("Yakin mau hapus data ini?")) return;
-
-  db.ref('public_uploads/' + key).remove()
-    .then(() => {
-      alert("Data berhasil dihapus!");
-    })
-    .catch((err) => {
-      alert("Gagal hapus: " + err.message);
+        <div class="card">
+          <div>
+            ${previewHTML}
+            <h3>${item.judul}</h3>
+            <small>${item.waktu}</small>
+          </div>
+          <a href="${item.data}" download="${item.namaFile}" class="btn-download">Download File</a>
+          <button onclick="hapusData('${key}')" style="margin-top:8px; background:#ff6b6b; padding:8px; font-size:13px;">Hapus</button>
+        </div>
+      `;
+      gallery.innerHTML += card;
     });
-}
+  });
 </script>
 
 </body>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Public File, Foto & Musik Database</title>
+  <title>Public File, Foto, Musik & Chat Database</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: #f4f4f9; color: #222; margin: 0; padding: 20px; }
@@ -26,7 +26,7 @@
     }
     .form-group { margin-bottom: 14px; }
     label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
-    input[type="text"], input[type="file"], input[type="search"] {
+    input[type="text"], input[type="file"], input[type="search"], select {
       width: 100%;
       padding: 10px;
       border: 2px solid #222;
@@ -47,6 +47,80 @@
     }
     button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #222; }
     button:disabled { background: #ccc; cursor: not-allowed; }
+
+    /* Public Chat Room */
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .chat-header h2 { margin: 0; }
+    .room-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .room-controls select, .room-controls input {
+      width: auto;
+      padding: 7px 10px;
+      font-size: 14px;
+    }
+    .btn-clear-chat {
+      width: auto;
+      background: #ff6b6b;
+      padding: 7px 12px;
+      font-size: 12px;
+      box-shadow: 2px 2px 0px #222;
+    }
+    .chat-messages {
+      height: 290px;
+      overflow-y: auto;
+      border: 2px solid #222;
+      background: #fafafa;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .chat-bubble {
+      background: #fff;
+      border: 2px solid #222;
+      box-shadow: 2px 2px 0px #222;
+      padding: 8px 12px;
+      max-width: 85%;
+      align-self: flex-start;
+      word-break: break-word;
+    }
+    .chat-bubble.me {
+      background: #d9f7be;
+      align-self: flex-end;
+    }
+    .chat-meta {
+      font-size: 11px;
+      color: #555;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    .chat-text {
+      font-size: 14px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .chat-input-row {
+      display: grid;
+      grid-template-columns: 150px 1fr auto;
+      gap: 8px;
+    }
+    .chat-input-row button {
+      width: auto;
+      background: #4ecdc4;
+      padding: 10px 18px;
+    }
 
     /* Search Lagu iTunes */
     .search-row { display: flex; gap: 10px; }
@@ -204,6 +278,10 @@
       p.subtitle { font-size: 14px; margin-bottom: 16px; }
       .box { padding: 15px; box-shadow: 3px 3px 0px #222; margin-bottom: 16px; }
       .form-grid { grid-template-columns: 1fr; gap: 0; }
+      .chat-input-row { grid-template-columns: 1fr; }
+      .chat-input-row button { width: 100%; }
+      .room-controls { width: 100%; }
+      .room-controls select, .room-controls input { flex: 1; }
       .search-row { flex-direction: column; }
       .search-row button { width: 100%; }
       .gallery-search { max-width: 100%; width: 100%; }
@@ -217,11 +295,38 @@
 
 <div class="container">
   <h1>Public Database</h1>
-  <p class="subtitle">Upload foto, audio, atau file — otomatis muncul buat semua orang</p>
+  <p class="subtitle">Upload foto, audio, file & ngobrol bareng secara realtime</p>
+
+  <!-- Public Chat Room -->
+  <div class="box">
+    <div class="chat-header">
+      <h2>💬 Public Room Chat</h2>
+      <div class="room-controls">
+        <select id="roomSelect" onchange="gantiRoom(this.value)">
+          <option value="umum"># Umum</option>
+          <option value="tugas"># Tugas & Materi</option>
+          <option value="santai"># Santai</option>
+        </select>
+        <input type="text" id="customRoomInput" placeholder="Nama room lain..." onkeydown="if(event.key==='Enter') masukCustomRoom()">
+        <button type="button" class="btn-pick" onclick="masukCustomRoom()">Masuk</button>
+        <button type="button" class="btn-clear-chat" onclick="bersihkanRoom()">Reset</button>
+      </div>
+    </div>
+
+    <div id="chatMessages" class="chat-messages">
+      <p>Memuat obrolan...</p>
+    </div>
+
+    <div class="chat-input-row">
+      <input type="text" id="chatName" placeholder="Nama kamu..." oninput="simpanNamaChat()">
+      <input type="text" id="chatInput" placeholder="Tulis pesan di room ini..." onkeydown="if(event.key==='Enter') kirimPesan()">
+      <button type="button" onclick="kirimPesan()">Kirim</button>
+    </div>
+  </div>
 
   <!-- Form Upload -->
   <div class="box">
-    <h2>Upload Foto / Musik / File</h2>
+    <h2>📤 Upload Foto / Musik / File</h2>
     <div class="form-grid">
       <div class="form-group">
         <label>Judul / Keterangan</label>
@@ -241,7 +346,7 @@
 
   <!-- Pencarian Lagu via iTunes Search API -->
   <div class="box">
-    <h2>Cari Lagu (Preview 30 Detik)</h2>
+    <h2>🎵 Cari Lagu (Preview 30 Detik)</h2>
     <div class="search-row">
       <input type="search" id="songQuery" placeholder="Ketik judul lagu atau nama penyanyi...">
       <button type="button" onclick="cariLagu()">Cari</button>
@@ -297,6 +402,128 @@
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
 
+  // ==========================================
+  // PUBLIC CHAT ROOM
+  // ==========================================
+  let currentRoom = "umum";
+  let currentChatRef = null;
+
+  const savedChatName = localStorage.getItem('public_chat_name') || "";
+  document.getElementById('chatName').value = savedChatName;
+
+  function simpanNamaChat() {
+    const val = document.getElementById('chatName').value;
+    localStorage.setItem('public_chat_name', val);
+  }
+
+  function escapeHTML(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function pasangListenerChat(roomId) {
+    if (currentChatRef) {
+      currentChatRef.off();
+    }
+
+    const box = document.getElementById('chatMessages');
+    box.innerHTML = `<p>Memuat room #${escapeHTML(roomId)}...</p>`;
+
+    currentChatRef = db.ref('public_chats/' + roomId).limitToLast(60);
+    currentChatRef.on('value', (snapshot) => {
+      const data = snapshot.val();
+      const myName = document.getElementById('chatName').value.trim().toLowerCase();
+      box.innerHTML = "";
+
+      if (!data) {
+        box.innerHTML = `<p style="color:#666;">Belum ada pesan di room <strong>#${escapeHTML(roomId)}</strong>. Mulai obrolan!</p>`;
+        return;
+      }
+
+      Object.keys(data).forEach((key) => {
+        const msg = data[key];
+        const sender = msg.nama || "Anonim";
+        const isMe = myName && sender.toLowerCase() === myName;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-bubble' + (isMe ? ' me' : '');
+        bubble.innerHTML = `
+          <div class="chat-meta">${escapeHTML(sender)} • ${escapeHTML(msg.waktu || '')}</div>
+          <div class="chat-text">${escapeHTML(msg.pesan || '')}</div>
+        `;
+        box.appendChild(bubble);
+      });
+
+      box.scrollTop = box.scrollHeight;
+    });
+  }
+
+  function gantiRoom(roomName) {
+    const clean = roomName.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    if (!clean) return;
+    currentRoom = clean;
+    pasangListenerChat(currentRoom);
+  }
+
+  function masukCustomRoom() {
+    const input = document.getElementById('customRoomInput');
+    const clean = input.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    if (!clean) {
+      alert("Masukkan nama room (huruf/angka) dulu!");
+      return;
+    }
+
+    const select = document.getElementById('roomSelect');
+    let exists = Array.from(select.options).some(opt => opt.value === clean);
+    if (!exists) {
+      const opt = document.createElement('option');
+      opt.value = clean;
+      opt.text = `# ${clean}`;
+      select.add(opt);
+    }
+    select.value = clean;
+    input.value = "";
+    gantiRoom(clean);
+  }
+
+  function kirimPesan() {
+    const nama = document.getElementById('chatName').value.trim() || "Anonim";
+    const input = document.getElementById('chatInput');
+    const pesan = input.value.trim();
+
+    if (!pesan) return;
+    input.value = "";
+
+    const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    db.ref('public_chats/' + currentRoom).push({
+      nama: nama,
+      pesan: pesan,
+      waktu: jam
+    }).catch((err) => {
+      alert("Gagal kirim pesan: " + err.message);
+    });
+  }
+
+  function bersihkanRoom() {
+    const pin = prompt(`Masukkan PIN Admin untuk mengosongkan room #${currentRoom}:`);
+    if (pin === null) return;
+    if (pin !== ADMIN_PIN) {
+      alert("PIN salah!");
+      return;
+    }
+    db.ref('public_chats/' + currentRoom).remove()
+      .then(() => alert(`Room #${currentRoom} berhasil dibersihkan!`))
+      .catch((err) => alert("Gagal: " + err.message));
+  }
+
+  pasangListenerChat(currentRoom);
+
+  // ==========================================
+  // UPLOAD & GALERI FILE/FOTO/MUSIK
+  // ==========================================
   let allItems = [];
   let currentFilter = 'all';
 

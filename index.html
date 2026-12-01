@@ -3,43 +3,93 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Public File & Foto Database</title>
+  <title>Public File, Foto & Musik Database</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: #f4f4f9; color: #222; margin: 0; padding: 20px; }
-    .container { max-width: 800px; margin: 0 auto; }
+    .container { max-width: 820px; margin: 0 auto; }
     h1 { text-align: center; margin-bottom: 5px; }
-    p.subtitle { text-align: center; color: #666; margin-bottom: 30px; }
-    
-    /* Card Form Upload */
-    .upload-box {
+    p.subtitle { text-align: center; color: #666; margin-bottom: 25px; }
+
+    .box {
       background: #fff;
       padding: 20px;
       border: 2px solid #222;
       box-shadow: 4px 4px 0px #222;
-      margin-bottom: 30px;
+      margin-bottom: 24px;
     }
-    .form-group { margin-bottom: 15px; }
+    .box h2 { margin-top: 0; font-size: 18px; }
+    .form-group { margin-bottom: 14px; }
     label { display: block; font-weight: bold; margin-bottom: 5px; }
-    input[type="text"], input[type="file"] {
+    input[type="text"], input[type="file"], input[type="search"] {
       width: 100%;
       padding: 10px;
       border: 2px solid #222;
       background: #fafafa;
+      font-size: 16px;
     }
     button {
       background: #ffde59;
       color: #222;
       font-weight: bold;
-      padding: 12px 20px;
+      padding: 11px 16px;
       border: 2px solid #222;
       box-shadow: 3px 3px 0px #222;
       cursor: pointer;
       width: 100%;
-      font-size: 16px;
+      font-size: 15px;
+      touch-action: manipulation;
     }
     button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #222; }
     button:disabled { background: #ccc; cursor: not-allowed; }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+    }
+    .search-row button {
+      width: auto;
+      white-space: nowrap;
+      background: #a8e6cf;
+    }
+
+    .track-list {
+      margin-top: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .track-item {
+      border: 2px solid #222;
+      background: #fafafa;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .track-item img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border: 1px solid #222;
+    }
+    .track-info {
+      flex: 1;
+      min-width: 160px;
+    }
+    .track-info strong { display: block; font-size: 14px; }
+    .track-info span { font-size: 12px; color: #666; }
+    .track-item audio {
+      width: 100%;
+      max-width: 240px;
+      height: 36px;
+    }
+    .btn-pick {
+      width: auto;
+      padding: 7px 12px;
+      font-size: 12px;
+      background: #ffde59;
+    }
 
     /* Grid Tampilan Data Publik */
     .gallery {
@@ -55,6 +105,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      min-width: 0;
     }
     .card img {
       width: 100%;
@@ -67,14 +118,21 @@
       height: 180px;
       background: #eee;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       font-weight: bold;
-      color: #555;
+      color: #444;
       margin-bottom: 10px;
       border: 1px solid #ddd;
       text-align: center;
       padding: 10px;
+      word-break: break-word;
+      gap: 10px;
+    }
+    .file-icon audio {
+      width: 100%;
+      height: 36px;
     }
     .card h3 { margin: 0 0 5px 0; font-size: 16px; word-break: break-word; }
     .card small { color: #777; display: block; margin-bottom: 10px; }
@@ -84,10 +142,22 @@
       background: #4ecdc4;
       color: #000;
       text-decoration: none;
-      padding: 8px;
+      padding: 10px 8px;
       font-weight: bold;
       border: 2px solid #222;
-      font-size: 13px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      h1 { font-size: 24px; }
+      p.subtitle { font-size: 14px; margin-bottom: 18px; }
+      .box { padding: 15px; box-shadow: 3px 3px 0px #222; margin-bottom: 16px; }
+      .search-row { flex-direction: column; }
+      .search-row button { width: 100%; }
+      .gallery { grid-template-columns: 1fr; gap: 14px; }
+      .card { padding: 12px; box-shadow: 3px 3px 0px #222; }
+      .card img, .file-icon { height: 190px; }
     }
   </style>
 </head>
@@ -95,33 +165,43 @@
 
 <div class="container">
   <h1>Public Database</h1>
-  <p class="subtitle">Upload foto atau file, otomatis muncul buat semua orang</p>
+  <p class="subtitle">Upload foto, audio, atau file — otomatis muncul buat semua orang</p>
 
-  <div class="upload-box">
+  <!-- Form Upload -->
+  <div class="box">
+    <h2>Upload File / Musik</h2>
     <div class="form-group">
       <label>Judul / Keterangan</label>
-      <input type="text" id="judulInput" placeholder="Contoh: Dokumentasi Rapat / File Tugas">
+      <input type="text" id="judulInput" placeholder="Contoh: Beat Santai / Dokumentasi Rapat">
     </div>
     <div class="form-group">
-      <label>Pilih Foto atau File (Maks. 2MB)</label>
+      <label>Pilih Foto, Audio (.mp3/.wav), atau File (Maks. 2MB)</label>
       <input type="file" id="fileInput">
     </div>
     <button id="uploadBtn" onclick="uploadData()">Upload ke Database</button>
   </div>
 
+  <!-- Pencarian Lagu via iTunes Search API -->
+  <div class="box">
+    <h2>Cari Lagu (iTunes API)</h2>
+    <div class="search-row">
+      <input type="search" id="songQuery" placeholder="Ketik judul lagu atau nama penyanyi...">
+      <button type="button" onclick="cariLagu()">Cari</button>
+    </div>
+    <div id="trackResults" class="track-list"></div>
+  </div>
+
+  <!-- Galeri Realtime -->
   <div id="gallery" class="gallery">
     <p>Memuat data...</p>
   </div>
 </div>
 
-<!-- Firebase SDK (Versi Compat biar gampang langsung jalan di HTML) -->
+<!-- Firebase SDK (Versi Compat) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
-  // ==========================================
-  // CONFIG FIREBASE
-  // ==========================================
   const firebaseConfig = {
     apiKey: "AIzaSyDLqME2MHRy9AFMh3lAX5HEOfGDpR29knQ",
     authDomain: "testweb-43ba9.firebaseapp.com",
@@ -133,11 +213,9 @@
     measurementId: "G-23MY5QDGB2"
   };
 
-  // Inisialisasi Firebase
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
 
-  // Fungsi Upload Data
   function uploadData() {
     const judul = document.getElementById('judulInput').value.trim();
     const fileInput = document.getElementById('fileInput');
@@ -149,7 +227,6 @@
       return;
     }
 
-    // Batasi ukuran 2MB biar Realtime Database nggak berat
     if (file.size > 2 * 1024 * 1024) {
       alert("Ukuran file kebesaran! Maksimal 2MB buat tes ini.");
       return;
@@ -162,7 +239,6 @@
     reader.onload = function(e) {
       const base64Data = e.target.result;
 
-      // Simpan ke node 'public_uploads' di Realtime Database
       db.ref('public_uploads').push({
         judul: judul,
         namaFile: file.name,
@@ -185,7 +261,6 @@
     reader.readAsDataURL(file);
   }
 
-  // Fungsi Hapus Data
   function hapusData(key) {
     if (!confirm("Yakin mau hapus data ini?")) return;
 
@@ -198,7 +273,58 @@
       });
   }
 
-  // Fungsi Tampilkan Data Secara Realtime ke Semua Pengunjung
+  async function cariLagu() {
+    const query = document.getElementById('songQuery').value.trim();
+    const hasilBox = document.getElementById('trackResults');
+
+    if (!query) {
+      hasilBox.innerHTML = "<p>Masukkan kata kunci lagu dulu.</p>";
+      return;
+    }
+
+    hasilBox.innerHTML = "<p>Mencari lagu...</p>";
+
+    try {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=6`;
+      const res = await fetch(url);
+      const json = await res.json();
+
+      if (!json.results || json.results.length === 0) {
+        hasilBox.innerHTML = "<p>Lagu tidak ditemukan.</p>";
+        return;
+      }
+
+      hasilBox.innerHTML = "";
+      json.results.forEach((track) => {
+        const title = track.trackName || "Tanpa Judul";
+        const artist = track.artistName || "Unknown Artist";
+        const cover = track.artworkUrl100 || "";
+        const preview = track.previewUrl || "";
+        const safeLabel = `${title} - ${artist}`.replace(/'/g, "\\'");
+
+        const row = document.createElement('div');
+        row.className = 'track-item';
+        row.innerHTML = `
+          ${cover ? `<img src="${cover}" alt="${title}">` : ''}
+          <div class="track-info">
+            <strong>${title}</strong>
+            <span>${artist}</span>
+          </div>
+          ${preview ? `<audio controls preload="none" src="${preview}"></audio>` : '<span>No preview</span>'}
+          <button type="button" class="btn-pick" onclick="pilihJudulLagu('${safeLabel}')">Pakai Judul</button>
+        `;
+        hasilBox.appendChild(row);
+      });
+    } catch (err) {
+      hasilBox.innerHTML = `<p>Gagal ambil data API: ${err.message}</p>`;
+    }
+  }
+
+  function pilihJudulLagu(label) {
+    document.getElementById('judulInput').value = label;
+    document.getElementById('judulInput').focus();
+  }
+
   const gallery = document.getElementById('gallery');
   db.ref('public_uploads').on('value', (snapshot) => {
     gallery.innerHTML = "";
@@ -209,16 +335,24 @@
       return;
     }
 
-    // Urutkan dari yang paling baru diupload
     const keys = Object.keys(data).reverse();
 
     keys.forEach((key) => {
       const item = data[key];
-      const isImage = item.tipeFile && item.tipeFile.startsWith('image/');
+      const mime = item.tipeFile || "";
+      const isImage = mime.startsWith('image/');
+      const isAudio = mime.startsWith('audio/') || /\.(mp3|wav|ogg|m4a)$/i.test(item.namaFile || "");
 
       let previewHTML = '';
       if (isImage) {
         previewHTML = `<img src="${item.data}" alt="${item.judul}">`;
+      } else if (isAudio) {
+        previewHTML = `
+          <div class="file-icon">
+            <span>🎵 ${item.namaFile}</span>
+            <audio controls preload="metadata" src="${item.data}"></audio>
+          </div>
+        `;
       } else {
         previewHTML = `<div class="file-icon">📄<br>${item.namaFile}</div>`;
       }
@@ -231,7 +365,7 @@
             <small>${item.waktu}</small>
           </div>
           <a href="${item.data}" download="${item.namaFile}" class="btn-download">Download File</a>
-          <button onclick="hapusData('${key}')" style="margin-top:8px; background:#ff6b6b; padding:8px; font-size:13px;">Hapus</button>
+          <button onclick="hapusData('${key}')" class="btn-delete" style="margin-top:8px; background:#ff6b6b; padding:8px; font-size:13px;">Hapus</button>
         </div>
       `;
       gallery.innerHTML += card;
